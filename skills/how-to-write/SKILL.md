@@ -82,6 +82,6 @@ If a flag comes only from the test reader's limits, such as a term that every re
 
 ## 7. When the reader is an agent
 
-An agent acts on the page literally and usually can't ask you. Give it exact file paths, commands, and values. Say what done looks like as a check it can run. State constraints as requirements it can verify, and write only what it can't find in the repository. More on documents that agents act on is in [references/agent-docs.md](references/agent-docs.md).
+An agent acts on the page literally and usually can't ask you. Give it exact file paths, commands, and values. Say what done looks like as a check it can run. State constraints as requirements it can verify, and write only what it can't find in the repository. For any document another agent will act on (`AGENTS.md`, skills, specs, handoff notes, subagent briefs), also follow the `how-to-prompt` skill: inspect the full system message it sits inside and pass the multi-agent blind test (8+/10 from each blind reader on the actual target or frontier dev agents) before adopting it. More on documents that agents act on is in [references/agent-docs.md](references/agent-docs.md).
 
 Before changing this skill, check the evidence for each rule in [references/sources.md](references/sources.md).

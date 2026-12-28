@@ -1,91 +1,107 @@
 ---
 name: how-to-prompt
-description: Write, review, or improve text a model acts on, such as system prompts, the input an LLM call sends, subagent briefs, tool descriptions, error and repair feedback, skills, and agent rules. Use when you write or change a prompt, brief a subagent on work it must do without your context, or see an agent fail the same way twice. Skip it for a quick search or lookup handed to a subagent.
+description: Write, review, or improve text a model or agent acts on, including system prompts, API inputs, tool descriptions, error feedback, subagent briefs, skills, AGENTS.md rules, and specs or handoff docs for agents. Use when authoring or editing prompts, system messages, or agent-facing docs, or fixing repeated agent misunderstandings. Skip for human-only prose, chat replies, or quick subagent lookups.
 ---
 
 # How to prompt
 
-The reader of a prompt has only the page. It never saw your conversation, your code, your earlier attempts, or why you chose what you chose. Write for that stranger, check the prompt with a stranger, and change it based on what its runs show.
+The reader of a prompt or agent document sees only the page. Pull current prompting practices first, inspect the full assembled system message, blind-test with multiple fresh agents until every reader scores 8+/10, and refine production prompts from their runs.
 
-Scale the effort to the prompt. A one-off brief to another agent needs sections 1 and 2 and a quick cold read. A prompt that runs many times needs every section.
+Scale effort to stakes:
+- **Quick subagent lookup** (a 1–2 sentence read-only find or check): skip this skill.
+- **One-off brief** (a delegated edit, review, design, or multi-step task): follow sections 1 through 3 and 8.
+- **Standing agent document** (`AGENTS.md`, `AGENT.md`, skills, specs, plans, rubrics): follow sections 1 through 3 and 8 (and add section 7 when a repeatable eval or routing suite exists).
+- **Production API prompt, system message, or tool contract**: follow every section (1 through 8).
 
-## 1. Know the reader
+## 1. Pull current practices and know the reader
 
-- **A capable agent with tools.** Give it the goal, why the goal matters, the materials and where they are, and the boundaries: what is out of scope, and what others are already doing. Leave the method to it unless the method is itself a requirement. A prescribed procedure narrows what a strong agent looks for.
-- **A cheap or no-reasoning model on a hot path.** Give it policy, meaning explicit rules for the decisions it would otherwise re-derive on every call. Examples: which check comes first, when an input is insufficient, when not to give up, what never to repeat. Rules like these can stand in for much of what reasoning would work out. Deduction specific to one case cannot be written down in advance, so leave that to reasoning or to code.
-- **A production call checked by a validator.** Layer the policy on a contract. Open with what the model produces, for whom, and what happens before and after this call. Describe every block of the input. State every validator rule the model can break, and what a violation costs. Keep tuned policy in its own section so rewrites keep it.
+Before drafting or editing any prompt, system message, or standing agent document, pull the current official prompting guide for each target model family (Anthropic, OpenAI, Google Gemini, DeepSeek, or a classifier/decision model's documentation) via web search or local docs, plus any repository prompting skill. Pull once per target model family per session; skip re-pulling for a one-off brief when you already know that family's current guide.
 
-## 2. Put everything on the page
+Match structure to who reads the page:
 
-After hours inside a task, you stop noticing what you know, and the reader knows none of it. Every prompt carries:
+- **Capable development agent with tools.** State the goal, why it matters, exact file paths and materials, and boundaries (out of scope, what other agents own). Leave the method open unless the method itself is required.
+- **Cheap or no-reasoning model on a hot path.** Supply explicit policy rules for recurring decisions (check order, insufficient input, when to keep going, what never to repeat). Leave case-specific deduction to reasoning or code.
+- **Production call checked by a validator.** Layer policy on a contract: state what the model produces, for whom, what runs before and after this call, every input block, and every validator rule with the cost of breaking it. Keep tuned policy in its own section so rewrites preserve it.
 
-- the goal, and the reason behind it, so the reader can handle cases no rule mentions
-- what the reader is looking at, and where it came from
-- a definition for every name, code, abbreviation, and label it will meet
-- what is already settled or ruled out, so the reader does not redo it
-- the constraints, and what breaking each one costs
-- what to return, in what form, at what length, and when to stop
+## 2. Inspect the full system message and put everything on the page
 
-Before sending, hunt for context only you have. That includes:
-- references to things only you saw ("the bug", "as discussed", "the new approach", "last run")
-- internal component names, codenames, and ticket numbers
-- file paths the reader cannot open, and relative dates
-- a term the instructions use that the input never uses, or a label the input uses that the instructions never define
+Always inspect and test the complete context the executor actually receives:
+- **For an API prompt or system message:** assemble the complete system message (instructions, injected reference notes, vocabularies, wrapper text) plus tool descriptions and a real rendered input captured from code (or a realistic sample input when authoring a brand-new prompt before renderer code exists). Whenever you edit a system message or a fragment injected into it, review and blind-test the whole assembled message so additions neither contradict existing rules nor get buried.
+- **For an agent document or subagent brief:** inspect the complete document alongside any system or repo instruction layers (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) that interact with it.
 
-Every decision the prompt asks for must be decidable from the page. If a rule depends on a fact, the input carries that fact.
+Every prompt or agent document carries:
 
-Self-sufficient does not mean exhaustive. Requirements you leave unstated are the ones that break when the model or the prompt changes. But every added requirement competes with the others, and a long list lowers compliance with each item. State what the reader cannot infer on its own, and let the cold read and the runs show you which requirements those are.
+- the goal and why it matters, so the reader handles unstated edge cases
+- what the reader is looking at and where it came from
+- definitions for every name, code, abbreviation, and label on the page
+- settled decisions and ruled-out paths
+- constraints and what breaking each one costs
+- output format, length, and stop condition
 
-Deliver it as one message. The same content spread over several turns performs markedly worse. If the executor can ask questions, say when it should, because models rarely ask unprompted. Put hard constraints where they survive, in the instructions that are never summarized or trimmed, not only in early turns of a long conversation.
+Before testing, strip author-only context: references to prior discussion ("the bug", "as discussed", "last run"), internal codenames or ticket IDs, unopenable paths, relative dates, and any term the instructions and input name differently. Every decision requested must be decidable from the page.
 
-## 3. Check it with a cold reader
+State everything the reader cannot infer while keeping the list lean: unstated requirements regress across model changes, and over-long lists lower compliance with every rule. Deliver context in one message, state when an interactive executor should ask questions, and keep hard constraints in persistent system instructions that compaction never drops.
 
-Give the exact page the executor will see to a fresh agent on the smallest, lowest-reasoning model available, with no other context. That might be a Haiku, mini, or Flash-class model, or whatever your smallest model is. It judges every numbered sentence CLEAR, PARTIAL, or UNCLEAR. It restates the task, lists every term it cannot resolve, and lists the questions it would ask you. Each mismatch between its restatement and your intent is missing context. Fix the page, never the reader, and run a fresh reader on the result.
+## 3. Blind-test with multiple agents and gate on 8+/10
 
-Fix a flag when it points to a missing fact, an undefined term, or a sentence with two readings. If a flag reflects only the small reader's limits, and the target model reads that sentence correctly, keep the sentence. Stop when a round turns up no missing facts and the restatement matches your intent. Treat the cold read as a cheap way to find gaps, not as proof that the prompt works. Runs decide that.
+Match your blind panel to the actual executor. Run **at least 3 independent fresh readers** per round on repeated prompts, system messages, and standing agent documents (or **2–3 fresh readers** on the target agent model for a one-off brief):
 
-Clarity must never cost meaning. Do not drop a branch, soften a hard rule into advice, or swap an exact value for a vague synonym. The procedure, the reader instructions (reused unchanged every round), and how deep to go for each kind of prompt are in [references/cold-read.md](references/cold-read.md).
+- **API or OpenRouter prompts** (search reader, verifier, enrichment, classifier): test through the real API or router using the **exact target model ID and reasoning effort** on the full assembled system message (serialized as text inside the blind-review prompt, with a generous output token limit so the review never truncates). For non-generative decision or classifier models that cannot write prose reviews, run the blind test on 3+ fresh frontier reasoning readers inspecting the exact assembled input and question, then validate with real model runs. Optionally add one diagnostic pass on a smaller, lower-reasoning model to surface wording gaps fast.
+- **Development-agent prompts and agent documents** (`AGENTS.md`, `AGENT.md`, skills, specs, plans, subagent briefs, rubrics): test directly through the **actual development agents** that will execute them, spawning fresh blind subagents on current flagship models in their harnesses (for example, Gemini Neon in Antigravity, Claude Opus in Claude Code, or the latest Astra in Codex). For a single-harness document, 3+ fresh subagents on your current harness's flagship model satisfy the panel. For a document targeting multiple agent harnesses, run 3+ fresh readers total spanning at least two target model families — either across those harnesses or by adding at least 1 fresh reader from another target vendor family through OpenRouter.
+
+Model knowledge of flagship models stops at the training cutoff. Query OpenRouter's live model catalog (`GET https://openrouter.ai/api/v1/models`, sorted by `created` descending) whenever choosing or recommending an API/OpenRouter model or verifying today's newest model families (skip when simply using your current harness's built-in flagship model).
+
+Enforce true blindness: zero conversation history, zero repository access, and an explicit rule in the spawn prompt itself forbidding tool calls, file reads, workspace search, and memory files (`MEMORY.md`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`). If a harness auto-injects repo or memory files into subagent context and leaks prior context, discard that run, note the leak in your final report, and re-run through an isolated API call without workspace context.
+
+Ask each blind reader, in order, to produce five parts (frozen prompt and rubric in [references/cold-read.md](references/cold-read.md)):
+
+1. **TASK:** Restate the task and what a finished result looks like.
+2. **CHECKS:** Trace a real case or answer 2–4 concrete check questions using only the page (optional for one-off briefs).
+3. **GAPS:** List every confusing, ambiguous, missing, or contradictory passage and every guess it had to make, labeled `BLOCKING` or `MINOR`.
+4. **RATING:** Score its understanding from **1 to 10** using the calibrated rubric and explain every deducted point.
+5. **VERDICT:** `PASS` (8+ with zero `BLOCKING` gaps) or `FAIL` (7 or below, or any `BLOCKING` gap).
+
+**Gate:** Adopt or ship the prompt or agent document only when **every target-model or frontier reader in the panel rates understanding 8+/10, gets every check question right, and has zero `BLOCKING` gaps**. A score of 8+ paired with a wrong restatement or wrong check answer fails the gate. Minor wording polish from an 8–9/10 reader or a capability ceiling on an optional smaller diagnostic model does not block shipping.
+
+Fix blocking gaps directly on the page, keep the reader instructions frozen across rounds, and run fresh blind readers on every revision (a reader that saw an earlier draft has learned it). Preserve exact meaning on every edit: keep every branch, hard rule, and exact value intact. Passing 8+/10 confirms clarity; real runs prove task performance. Full procedure, frozen reader prompt, rubric, and scaling table are in [references/cold-read.md](references/cold-read.md).
 
 ## 4. Render inputs for the reader
 
-The per-request input is a document written for one reader about one request, and code builds it from typed data. Do not send a JSON dump of internal objects, unless the model must reproduce or return that exact structure. The braces are not the problem. What goes wrong is lost meaning: key names are the author's shorthand, codes stay undecoded, IDs point at things that are not on the page, fields the task never needs distract, and quoted text arrives escaped.
+Build per-request inputs from typed data as a readable document for one decision. Skip raw JSON dumps unless the model must return that exact structure; raw dumps obscure key meanings, leave codes undecoded, reference absent IDs, add distracting fields, and escape quoted text.
 
-- Say what each value means: decode codes, give units and time zones, and tell missing apart from unknown, not applicable, and zero.
-- Resolve references. Include the thing an ID points to.
-- Send what the decision needs and nothing more.
-- Keep exact text exact, delimited, and unescaped. If a validator compares the model's quotes or echoed IDs against the input, show them in exactly the form the validator compares.
-- Put long reference material first and the question last. For a very long input, restate the key instructions after the material too.
-- Mark quoted and retrieved content as data, never instructions. Marking reduces prompt injection but does not stop it, so enforce permissions for side effects in code or tool scopes.
-- Use one name for each thing across the instructions, the input, the tool descriptions, and the feedback.
-- Review a captured message, never the template.
+- Decode codes, supply units and time zones, and distinguish missing, unknown, not applicable, and zero.
+- Resolve references inline and drop fields no rule uses.
+- Keep exact quotes and echoed IDs delimited, unescaped, and identical to what any validator checks.
+- Put long reference material first and the question last; restate key instructions after very long material.
+- Delimit quoted and retrieved text as data, never instructions, and enforce side-effect permissions in code or tool scopes.
+- Use one name per concept across instructions, input, tools, and error feedback.
+- Review a captured rendered message, never the template.
 
-No syntax is best for every model, and strong models care less than weak ones. Use headings or tags for sections, a table or one consistent line per record for records, and a tag with ID and source for each document in a long list. When the prompt runs at volume, measure two renderings instead of guessing.
+Use headings or XML tags for sections, tables or consistent `Label: value` lines for records, and one tagged block with ID and source per document in long lists. When a prompt runs at production scale (hundreds or thousands of calls), measure two renderings to pick the better layout.
 
-A tool description is a prompt too. Say what the tool does, when to use it and when not to, and how it differs from similar tools. Explain each parameter's meaning and format, the result it returns, every error code, and its limits. Error and repair feedback uses the input's names and numbering, says what was wrong, and says what a valid answer looks like. The before-and-after example and the full checklist are in [references/render-input.md](references/render-input.md).
+Treat tool descriptions and repair feedback as prompts: state when to use and skip each tool, how it differs from siblings, parameter meanings, return shapes, error codes, and limits; make repair feedback use the input's exact names and show a valid shape. Detailed checklist and before/after example live in [references/render-input.md](references/render-input.md) alongside this file.
 
-## 5. Specify the output and the examples
+## 5. Specify output and examples
 
-- Let a strict schema or parser own syntax, and spend prompt words on meaning. Never list outputs the schema already makes impossible.
-- When the answer needs reasoning, the reasoning comes before the answer. Put the reasoning field first in the schema, turn reasoning on, or let the model reason in free text and format afterwards. A schema that puts the answer before the reasoning costs accuracy, and small models pay the most.
-- Models copy examples, including their length, wording, and entities. Use several examples that differ in whatever should vary, or describe the target instead when outputs should not look alike. Caption each example with the one behavior it shows, and run it through the real parser so it cannot drift from the contract.
+- Let a strict schema or parser own syntax; spend prompt words on meaning and omit rules banning schema-impossible outputs.
+- Put reasoning before the answer: place the reasoning field first in the schema, enable native reasoning, or have the model write free-text reasoning first and format the final answer afterwards.
+- Vary few-shot examples across every dimension that should vary, or describe the target directly when outputs should differ. Caption each example with the one behavior it shows and validate it through the real parser.
 
-## 6. Improve it from its runs
+## 6. Improve production prompts from runs
 
-Once a prompt has runs with outcomes, base changes on counts over every run, not on a few transcripts you happened to read. Hand a coding agent (any agent that can write and run code over files) the raw runs, the prompt, the list of actions the agent under study can take, and the short brief in [references/distill.md](references/distill.md). A good distillation first counts outcomes, run lengths, endings, tool use, duplicate calls, unsupported arguments, and actions that never happen. Then it reads the runs that the counts single out. Each rule it writes has a trigger, an action, and the count behind it. It names behaviors and tools, never a specific task or answer from the runs.
+Base changes on corpus-wide counts over all runs, reading individual transcripts to verify what counts surface. Hand a coding agent the raw runs, current prompt, allowed actions list (every tool or action the executor is permitted to invoke), and the short brief in [references/distill.md](references/distill.md). Each distilled rule carries a trigger, an action, and its backing count, naming behaviors and tools without quoting specific tasks or answers.
 
-Distill each set of runs once, with no loop that edits, re-scores, and keeps the winners on the same runs. Set the held-out items aside before anyone reads a run, and keep them away from the prompt author and from any agent that rewrites the prompt.
+Distill once per run set without looping edits over the same runs. Keep held-out items set aside before anyone reads a run and inaccessible to any author or rewriter.
 
 ## 7. Measure changes
 
-A change to what the prompt asks the model to do ships with a measurement on held-out items. Rewording or restructuring needs a cold read, and also a measurement when the prompt runs at volume, because layout alone can shift results. Run both variants on the same items, and report the paired difference with its standard error, n, and cost in tokens and in steps (tool calls or turns).
-
-A difference smaller than about two standard errors is a tie. On 50 items at a pass rate near 50%, binomial noise alone gives one variant's score about 7 points of standard error, and an unpaired difference between two variants about 10. Tests check what code can check and never assert prompt wording. The details are in [references/measure.md](references/measure.md).
+For production prompts, system messages, and tool contracts, ship behavior changes with a held-out measurement. Rewordings need the blind test, plus held-out measurement on high-volume production prompts (hundreds or thousands of calls) because layout alone can move scores. Compare variants on the same items and report paired difference, standard error, `n`, tokens, and steps. Differences under two standard errors are ties. Unit tests check code-verifiable contracts (schema, parser, assembly) and never assert prompt wording. Detailed splits and error-bar rules live in [references/measure.md](references/measure.md).
 
 ## 8. Keep it lean
 
-- Delete every rule that does not change behavior. Each word is paid for on every call, and it dilutes the rules that matter.
-- Contradictions do more damage than gaps. When adding a rule, check it against every existing rule on inputs it was not written for.
-- State rules calmly. All-caps warnings and words like CRITICAL make current models over-apply a rule. Give the reason instead.
-- One concern per sentence. Say the decision, not the vibe.
+- Delete every rule that changes no behavior.
+- Check every new rule against existing rules on inputs outside the target case; contradictions hurt more than gaps.
+- State rules calmly with their reason, avoiding all-caps emphasis that makes current models over-apply rules.
+- Keep one concern per sentence and state the concrete decision.
 
 Before changing this skill, check the evidence for each rule in [references/sources.md](references/sources.md).
